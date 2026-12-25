@@ -14,8 +14,8 @@ from ddgs import DDGS
 from jobspy import scrape_jobs
 
 SEEN_FILE = "jobs.json"
-TELEGRAM_TOKEN = os.environ["TELEGRAM_TOKEN"]
-TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+TELEGRAM_TOKEN = os.environ["TELEGRAM_TOKEN"].strip()
+TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"].strip()
 
 HEADERS = {"User-Agent": "B2BSaaSJobRadar/5.0 (+https://github.com)"}
 NOW_UTC = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -593,7 +593,7 @@ for j in new_jobs[:20]:
     )
 
     try:
-        requests.post(
+        resp = requests.post(
             f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
             json={
                 "chat_id": TELEGRAM_CHAT_ID,
@@ -603,6 +603,8 @@ for j in new_jobs[:20]:
             },
             timeout=15,
         )
+        if resp.status_code != 200:
+            print(f"Telegram API error ({resp.status_code}): {resp.text}")
     except Exception as e_err:
         print(f"Telegram send error: {e_err}")
 
