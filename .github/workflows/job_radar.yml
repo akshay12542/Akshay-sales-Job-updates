@@ -1,0 +1,30 @@
+name: B2B SaaS Job Radar
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -U python-jobspy requests ddgs feedparser
+      - name: Fetch jobs and send alerts
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python fetch_jobs.py
+      - name: Commit updated jobs.json
+        run: |
+          git config user.name "Job Radar Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add jobs.json
+          git diff --staged --quiet || (git commit -m "Update jobs.json" && git push)
